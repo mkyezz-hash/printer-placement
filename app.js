@@ -17,8 +17,8 @@ function el(tag, props = {}, ...kids) {
 }
 
 /** Safari opens Apple's AR viewer for a link with rel="ar" whose only child is an image. */
-function openAR(p, withSpace) {
-  const a = el("a", { href: `models/${fileKey(p, withSpace)}.usdz#allowsContentScaling=0` }, el("img"));
+function openAR(name) {
+  const a = el("a", { href: `models/${name}.usdz#allowsContentScaling=0` }, el("img"));
   a.setAttribute("rel", "ar"); a.hidden = true;
   document.body.append(a); a.click(); a.remove();
 }
@@ -52,10 +52,17 @@ function draw(printers, state) {
         el("li", { textContent: "Point at the floor or shelf and move the phone slowly until the printer lands." }),
         el("li", { textContent: "Drag to move it. Twist with two fingers to turn it." }),
         el("li", { textContent: "If a pinch changes the size, double-tap the printer to bring it back to 100%." })),
+      el("h2", { textContent: "Check the size first" }),
+      el("ol", {},
+        el("li", { textContent: "Lay a sheet of A4 paper where the printer will stand." }),
+        el("li", { textContent: "Open the A4 outline, then drag and twist it onto the paper." }),
+        el("li", { textContent: "The paper should just fill the inside of the orange line. A gap or overlap under 5 mm is fine." })),
+      canAR ? el("button", { type: "button", id: "a4", className: "second", textContent: "Open the A4 outline", onclick: () => openAR("a4") }) : null,
+      el("p", { className: "fine", textContent: "If it's further off, close the view, scan the floor again slowly and retry. This shows an error but can't correct it." }),
       src),
     el("div", { className: "bar" },
       canAR ? null : el("p", { textContent: "To place it in your room, open this page in Safari on your iPhone." }),
-      canAR ? el("button", { type: "button", id: "place", textContent: "View in my room", onclick: () => openAR(p, state.space) }) : null));
+      canAR ? el("button", { type: "button", id: "place", textContent: "View in my room", onclick: () => openAR(fileKey(p, state.space)) }) : null));
   scrollTo(0, y);
 }
 
