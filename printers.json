@@ -1,0 +1,25 @@
+{
+  "printers": [
+    {
+      "id": "p3c",
+      "name": "P3C",
+      "setup": "with AMS 3P on top",
+      "size": { "w": 413, "d": 538, "h": 935 },
+      "printerOnlyHeight": 540,
+      "space": { "front": 322, "back": 100, "left": 50, "right": 50, "top": 277 },
+      "weightKg": 26.5,
+      "build": "256 × 256 × 260 mm",
+      "advice": "Bambu recommends the floor or a low, stable surface for this one.",
+      "spaceNotes": {
+        "front": "Front door swing",
+        "back": "Power cable and exhaust fan",
+        "sides": "Removing the AMS side panels",
+        "top": "Opening the AMS lid"
+      },
+      "sources": [
+        { "label": "Bambu Lab P3C specs", "url": "https://bambulab.com/en/p3c/specs" },
+        { "label": "Bambu Lab P3C FAQ", "url": "https://wiki.bambulab.com/en/p3c/manual/faq" }
+      ]
+    }
+  ]
+}

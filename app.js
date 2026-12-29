@@ -1,0 +1,69 @@
+"use strict";
+const cm = mm => (mm / 10).toLocaleString("en", { maximumFractionDigits: 1 });
+const canAR = (() => { const a = document.createElement("a"); return !!(a.relList && a.relList.supports && a.relList.supports("ar")); })();
+
+/** Outer size in mm: the printer itself, or the whole area Bambu says to keep free. */
+function outerSize(p, withSpace) {
+  const { w, d, h } = p.size, s = p.space;
+  return withSpace ? { w: w + s.left + s.right, d: d + s.front + s.back, h: h + s.top } : { w, d, h };
+}
+const fileKey = (p, withSpace) => p.id + (withSpace ? "-space" : "");
+
+function el(tag, props = {}, ...kids) {
+  const n = Object.assign(document.createElement(tag), props);
+  for (const [k, v] of Object.entries(props)) if (k.includes("-")) n.setAttribute(k, v);
+  n.append(...kids.filter(k => k != null));
+  return n;
+}
+
+/** Safari opens Apple's AR viewer for a link with rel="ar" whose only child is an image. */
+function openAR(p, withSpace) {
+  const a = el("a", { href: `models/${fileKey(p, withSpace)}.usdz#allowsContentScaling=0` }, el("img"));
+  a.setAttribute("rel", "ar"); a.hidden = true;
+  document.body.append(a); a.click(); a.remove();
+}
+
+function draw(printers, state) {
+  const p = printers[state.i], z = outerSize(p, state.space), s = p.space, n = p.spaceNotes;
+  const again = change => { Object.assign(state, change); draw(printers, state); };
+  const choice = (text, on, change) => el("button", { type: "button", textContent: text, "aria-pressed": String(on), onclick: () => again(change) });
+  const gap = (name, why, mm) => el("li", {}, el("b", { textContent: name }), el("span", { textContent: why }), el("strong", { textContent: cm(mm) + " cm" }));
+  const dim = (name, mm) => el("div", {}, el("dt", { textContent: name }), el("dd", {}, cm(mm), el("small", { textContent: " cm" })));
+
+  const src = el("p", { className: "fine" }, "Sizes from ");
+  p.sources.forEach((q, i) => src.append(i ? " and " : "", el("a", { href: q.url, target: "_blank", rel: "noopener", textContent: q.label })));
+  src.append(". The model matches the outer size; small details are simplified. Unofficial, not made by Bambu Lab.");
+
+  const y = scrollY;
+  document.getElementById("app").replaceChildren(
+    el("section", { className: "stage" },
+      printers.length > 1 ? el("div", { className: "pick" }, ...printers.map((q, i) => choice(q.name, i === state.i, { i }))) : null,
+      el("h1", { textContent: p.name }), el("p", { textContent: p.setup }),
+      el("img", { src: `img/${fileKey(p, state.space)}.webp`, width: 900, height: 1100, alt: `${p.name} ${p.setup}${state.space ? ", standing inside a green box that marks the space to keep free" : ""}` })),
+    el("section", { className: "info" },
+      el("div", { className: "switch", role: "group", "aria-label": "What to place" },
+        choice("Printer", !state.space, { space: false }), choice("With free space", state.space, { space: true })),
+      el("dl", { className: "size" }, dim("Width", z.w), dim("Depth", z.d), dim("Height", z.h)),
+      el("h2", { textContent: "Space to keep free" }),
+      el("ul", { className: "gaps" }, gap("Front", n.front, s.front), gap("Behind", n.back, s.back), gap("Each side", n.sides, s.left), gap("Above", n.top, s.top)),
+      p.advice ? el("p", { textContent: p.advice }) : null,
+      el("h2", { textContent: "In the camera view" }),
+      el("ol", {},
+        el("li", { textContent: "Point at the floor or shelf and move the phone slowly until the printer lands." }),
+        el("li", { textContent: "Drag to move it. Twist with two fingers to turn it." }),
+        el("li", { textContent: "If a pinch changes the size, double-tap the printer to bring it back to 100%." })),
+      src),
+    el("div", { className: "bar" },
+      canAR ? null : el("p", { textContent: "To place it in your room, open this page in Safari on your iPhone." }),
+      canAR ? el("button", { type: "button", id: "place", textContent: "View in my room", onclick: () => openAR(p, state.space) }) : null));
+  scrollTo(0, y);
+}
+
+fetch("printers.json").then(r => { if (!r.ok) throw Error(r.status); return r.json(); })
+  .then(d => {
+    // Fetch every picture up front so switching never shows an empty stage
+    for (const p of d.printers) for (const s of [false, true]) new Image().src = `img/${fileKey(p, s)}.webp`;
+    draw(d.printers, { i: 0, space: false });
+  })
+  .catch(() => document.getElementById("app").replaceChildren(el("p", { className: "loading", textContent: "The printer list didn't load. Check your connection and reopen the app." })));
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
